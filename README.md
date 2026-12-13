@@ -182,6 +182,30 @@ When launching locally:
 When connecting remotely:
 
 - `ConnectOptions` must contain `BrowserWSEndpoint` or `BrowserURL`.
+- Give the pool a dedicated Chromium instance. Disposing the pool calls
+  PuppeteerSharp's `CloseAsync` on the connected browser, which can also close
+  tabs the pool did not create.
+
+For a hosted browser, such as a dedicated
+[Cloudbrowser virtual browser](https://cloudbrowser.tv/virtual-browser), pass its
+browser-level WebSocket URL into the non-DI factory. Read credential-bearing
+URLs from the environment. In version 0.1.3, the DI connection logger includes
+the endpoint in its output.
+
+```csharp
+using PuppeteerPagePool;
+using PuppeteerSharp;
+
+var endpoint = Environment.GetEnvironmentVariable("PAGE_POOL_CDP_URL")
+    ?? throw new InvalidOperationException("Set PAGE_POOL_CDP_URL to a dedicated Chromium endpoint.");
+
+await using var pool = await PagePoolFactory.CreateAsync(options =>
+{
+    options.PoolSize = 1;
+    options.ConnectOptions = new ConnectOptions { BrowserWSEndpoint = endpoint };
+    options.ResetTargetUrl = "about:blank";
+});
+```
 
 ## Pool Behavior
 
